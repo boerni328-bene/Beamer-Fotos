@@ -3,6 +3,15 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.12.0] – 2026-12-10 (versionCode 19)
+
+### Behoben
+- **Absturz bei vielen Fotos (z. B. einige Tausend vom USB-Stick) beim Vor- und Zurückblättern:** Fotos werden jetzt immer auf eine sichere Größe gebracht (lange Seite höchstens doppelt so lang wie der Bildschirm, nie über 4096 Pixel). Vorher wurden Panoramen und sehr große Fotos kaum verkleinert und konnten den Speicher sprengen oder beim Zeichnen die App beenden. Der Zwischenspeicher für große Bilder richtet sich nach dem Speicherbedarf statt nach der Anzahl, bei Speichermangel wird er geleert; die App darf mehr Arbeitsspeicher nutzen.
+
+### Neu
+- **Absturzbericht:** Sollte die App doch abstürzen, zeigen die Einstellungen beim nächsten Start unter „Letzter Absturz“ die Ursache (bleibt auf dem Beamer, wird nirgends hin geschickt).
+- **Beamer-Fotos PC** (Ordner `pc` im Repository): Fotos und Videos vom Handy per QR-Code in einen Ordner auf dem PC oder einem USB-Stick kopieren, ohne App und ohne Kabel. Start mit Doppelklick auf „Beamer-Fotos PC starten.cmd“.
+
 ## [0.11.0] – 2026-11-28 (versionCode 18)
 
 ### Neu

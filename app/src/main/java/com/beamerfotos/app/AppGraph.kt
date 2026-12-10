@@ -1,6 +1,9 @@
 package com.beamerfotos.app
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
+import com.beamerfotos.app.data.CrashLog
 import com.beamerfotos.app.data.MediaLibrary
 import com.beamerfotos.app.data.PhotoStore
 import com.beamerfotos.app.data.SettingsStore
@@ -30,7 +33,16 @@ class AppGraph private constructor(context: Context) {
         fun get(context: Context): AppGraph = instance ?: synchronized(this) {
             instance ?: run {
                 val app = context.applicationContext
+                CrashLog.install(app)
                 ImageLoader.init(app)
+                app.registerComponentCallbacks(object : ComponentCallbacks2 {
+                    override fun onTrimMemory(level: Int) {
+                        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) ImageLoader.trim(level)
+                    }
+                    override fun onConfigurationChanged(newConfig: Configuration) {}
+                    @Suppress("OVERRIDE_DEPRECATION")
+                    override fun onLowMemory() = ImageLoader.trim(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+                })
                 AppGraph(app).also { instance = it }
             }
         }

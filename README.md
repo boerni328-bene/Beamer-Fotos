@@ -83,6 +83,17 @@ Ein Update wird genauso installiert; die Fotos bleiben dabei erhalten.
 - Ohne den Code aus dem QR-Code nimmt der Beamer nichts an. „Neuen QR-Code erzeugen“ in den Einstellungen sperrt alte Links.
 - Kein Internet nötig außer dem WLAN zu Hause, kein Konto, keine Cloud, keine Werbung.
 
+## Beamer-Fotos PC (Fotos vom Handy auf den PC oder USB-Stick)
+
+Im Ordner `pc` liegt ein kleines Windows-Programm, das wie der Beamer funktioniert: QR-Code am PC scannen, auf dem Handy Fotos und Videos auswählen, sie landen unverändert in voller Größe in einem Ordner auf der Festplatte oder einem USB-Stick. Keine Installation nötig (nur das in Windows enthaltene PowerShell).
+
+1. Repository als ZIP herunterladen (grüner Knopf „Code“ → „Download ZIP“) und entpacken.
+2. Im Ordner `pc` Doppelklick auf **„Beamer-Fotos PC starten.cmd“**. Ein schwarzes Fenster und eine Seite im Browser öffnen sich. Fragt Windows nach der Firewall: „Private Netzwerke“ zulassen.
+3. Auf der Seite **„Ordner wählen …“** – Festplatte oder USB-Stick.
+4. QR-Code mit dem Handy scannen (Handy im selben WLAN), Fotos auswählen. Optional einen Unterordner angeben.
+
+Schon vorhandene Dateien (gleicher Name, gleiche Größe) werden übersprungen, das Aufnahmedatum der Datei bleibt erhalten. Schließen des schwarzen Fensters beendet das Programm. Zielordner und Zugangscode merkt es sich in `%APPDATA%\Beamer-Fotos-PC`.
+
 ## Entwicklung
 
 Kotlin und Jetpack Compose. Gebaut wird nur über GitHub Actions (siehe `.github/workflows/build.yml`); jeder Push auf `main` baut, eine neue `versionName` ergibt ein Release.

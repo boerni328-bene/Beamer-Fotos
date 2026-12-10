@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.beamerfotos.app.data.Names
 import com.beamerfotos.app.data.Enhance
+import com.beamerfotos.app.data.Sizes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -28,8 +29,10 @@ object ImageLoader {
     private val thumbs = object : LruCache<String, ImageBitmap>(48 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = max(1, value.width * value.height * 4 / 1024)
     }
-    // Bis zu zwei Collagen (je 4 Fotos) plus Vorabladen.
-    private val fulls = LruCache<String, ImageBitmap>(10)
+    // Große Bilder nach Speicherbedarf (in KB): reicht für zwei Collagen plus Vorabladen.
+    private val fulls = object : LruCache<String, ImageBitmap>(80 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = max(1, value.width * value.height * 4 / 1024)
+    }
     private val thumbLimit = Semaphore(3)
     private val fullLimit = Semaphore(2)
 
@@ -128,6 +131,13 @@ object ImageLoader {
         }
     }
 
+    /** Android meldet Speichermangel: Zwischenspeicher leeren (angezeigte Bilder bleiben). */
+    fun trim(level: Int) {
+        fulls.evictAll()
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) thumbs.evictAll()
+        else thumbs.trimToSize(thumbs.maxSize() / 2)
+    }
+
     fun forget(f: File) {
         thumbs.remove(key(f))
         fulls.snapshot().keys.filter { it.startsWith(key(f)) }.forEach { fulls.remove(it) }
@@ -163,8 +173,10 @@ object ImageLoader {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(f)) { decoder, info, _ ->
             val w = info.size.width
             val h = info.size.height
-            val ratio = min(max(w, h).toFloat() / longSide, min(w, h).toFloat() / shortSide)
-            decoder.setTargetSampleSize(max(1, ratio.toInt()))
+            // Immer auf eine sichere Größe bringen: Panoramen und sehr große Fotos würden sonst
+            // den Speicher sprengen oder beim Zeichnen die App beenden („Bitmap zu groß“).
+            val (tw, th) = Sizes.target(w, h, longSide, shortSide)
+            if (tw < w || th < h) decoder.setTargetSize(tw, th)
             if (software) {
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.isMutableRequired = true

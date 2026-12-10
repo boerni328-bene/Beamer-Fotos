@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beamerfotos.app.AppGraph
+import com.beamerfotos.app.data.CrashLog
 import com.beamerfotos.app.data.Location
 import com.beamerfotos.app.data.cycle
 import com.beamerfotos.app.data.intervalLabel
@@ -60,6 +61,7 @@ fun SettingsScreen(graph: AppGraph) {
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
     fun onOff(b: Boolean) = if (b) "an" else "aus"
     val context = LocalContext.current
+    var crash by remember { mutableStateOf(CrashLog.read()) }
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
     }
@@ -182,6 +184,21 @@ fun SettingsScreen(graph: AppGraph) {
             item {
                 SettingRow("Alle Fotos löschen", photoCount(albums.sumOf { it.photos.size })) {
                     confirmDeleteAll = true
+                }
+            }
+            crash?.let { report ->
+                item { Section("Letzter Absturz") }
+                item {
+                    Text(
+                        report.lines().take(14).joinToString("\n"),
+                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp),
+                    )
+                }
+                item {
+                    SettingRow("Absturzbericht löschen", "OK drücken") {
+                        CrashLog.clear()
+                        crash = null
+                    }
                 }
             }
             item {

@@ -1,6 +1,6 @@
 # Beamer-Fotos – Übergabe (einzige Datei, wird laufend überschrieben)
 
-Stand: 28.11.2026 · `main` = Version 0.11.0 (versionCode 18) · Regeln und Code-Aufbau in `CLAUDE.md`, Verlauf in Git und `CHANGELOG.md`.
+Stand: 10.12.2026 · `main` = Version 0.12.0 (versionCode 19) · Regeln und Code-Aufbau in `CLAUDE.md`, Verlauf in Git und `CHANGELOG.md`.
 
 ## Projekt in drei Sätzen
 Beamer-Fotos: Android-TV-App (Kotlin, Compose, `com.beamerfotos.app`, ab Android 9) für den XGIMI MoGo 4 Laser. Handys senden Fotos, Videos und Musik per QR-Code über eine Browser-Seite an einen kleinen Webserver in der App; die App zeigt sie als Diashow, spielt Musik und Radio. Repository `boerni328-bene/Beamer-Fotos` (öffentlich), Build nur über GitHub Actions, Installation über die App „Downloader“.
@@ -34,11 +34,8 @@ Beamer-Fotos: Android-TV-App (Kotlin, Compose, `com.beamerfotos.app`, ab Android
   - Alles wahlweise auf dem USB-Stick; gesendete Musik löschen und verschieben.
 
 ## Offen / nächste Schritte
-0. USB-Stick: Inhaber-Test 0.10.0 ergab nur „Intern“. Android meldet den Stick (Transcend, wechselbar, mounted, /storage/BE0ACC490ACBFC81, vermutlich NTFS), aber `mkdirs` für Pictures/ und Android/data scheitert: Apps dürfen auf Google TV wohl nur lesen. 0.10.1 hat einen Test „USB-Stick freigeben“ (`data/UsbAccess`, SAF-Ordnerauswahl, Testdatei per DocumentsContract). Ergebnis 28.11.: Die Ordnerauswahl (DocumentsUI) fehlt auf dem MoGo 4, SAF scheidet aus. Mit exFAT formatiert klappt das Verschieben auf den Stick (vom Inhaber geprüft); NTFS ist nur lesbar. 0.10.2: Test und `UsbAccess` entfernt, Hinweis zu exFAT/FAT32 in den Einstellungen und im README. Erledigt.
-1. Rückmeldung des Inhabers zu 0.8.2 bis 0.10.0 abwarten. Besonders prüfen:
-   - USB-Stick erscheint und ist beschreibbar.
-   - Collage-Speicher und -Geschwindigkeit auf dem MoGo 4.
-   - Fingerzoom auf dem iPhone.
-   - Schnell senden auf dem iPhone (HEIC bleibt Original).
-2. Risiken: AVI/MKV-Codecs, PlayerView mit Compose-Einblendungen, viele Fotos in `ShowState` (Liste wird bei jedem Wechsel kopiert).
-3. 0.11.0: Bildeinstellung je Foto (vom Inhaber geprüft, funktioniert) (`Adjust` in Picture.kt, getestet; `Settings.adjusts`, Prefs „bild:<Pfad>“, wandert mit copy/move/forgetRotation; PicturePanel mit `photoKey` und Zeile „Gilt für“; Diashow nutzt `adjustOf(photo)`). Lizenz GPL-3.0 (LICENSE, README). Keine offenen Ideen.
+0. **0.12.0 (ungeprüft), Absturz bei einigen Tausend Fotos vom USB-Stick beim Vor- und Zurückblättern.** Ursache nicht belegt (kein Protokoll), vermutet: Panoramen bzw. sehr große Fotos wurden mit `setTargetSampleSize` kaum verkleinert, dadurch Speicher voll oder „Canvas: bitmap too large“. Geändert: `data/Sizes.target` (getestet) mit `setTargetSize` (lange Seite ≤ 2× Bildschirm, ≤ 4096), `fulls`-LRU nach KB (80 MB), `ImageLoader.trim` bei `onTrimMemory`, `largeHeap`. Neu: `data/CrashLog` schreibt Absturzursachen nach `files/absturz.txt`, die Einstellungen zeigen sie unter „Letzter Absturz“. Stürzt es weiter ab, den Inhaber um ein Foto dieses Berichts bitten.
+1. **Beamer-Fotos PC** (`pc/`, eigener Commit am 10.12.): PowerShell-Start (`Beamer-Fotos PC starten.cmd` → `Beamer-Fotos-PC.ps1`), Server in `PcServer.cs` (Add-Type, TcpListener Port 8080–8099, Code in `%APPDATA%\Beamer-Fotos-PC\einstellungen.txt`). Seiten: `pc.html` (nur localhost: QR, Ordnerwahl per FolderBrowserDialog, Liste), `handy.html` (Upload per PUT, Unterordner, mtime). `qr.js` (eigener Erzeuger, Byte-Modus, M, Version 1–10) mit eigener Rücklese-Prüfung im Browser bestanden; mit einer echten Handy-Kamera noch nicht geprüft. Am PC getestet: Upload, Unterordner, Duplikat, Namenskonflikt „(2)“, Pfadangriff abgewehrt, Datei-Datum.
+2. Noch ungeprüft auf dem Beamer: Fingerzoom und „Schnell senden“ vom iPhone, AVI/MKV-Videos.
+3. Risiken: viele Fotos in `ShowState` (Liste wird bei jedem Wechsel kopiert), PlayerView mit Compose-Einblendungen.
+4. Erledigt: USB-Stick nur mit exFAT/FAT32 beschreibbar (0.10.2); Bildeinstellung je Foto (0.11.0, geprüft); Lizenz GPL-3.0.
