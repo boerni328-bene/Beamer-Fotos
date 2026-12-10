@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A41">
+<title>Fotos an den PC</title>
+<style>
+  :root { --navy:#1B2A41; --panel:#26364F; --gold:#F2C14E; --sky:#5FA8D3; --muted:#B8C4D6; --red:#E57373; --green:#81C784; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--navy); color:#fff; font:17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { color:var(--gold); font-size:26px; margin:4px 0 2px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 18px; }
+  .card { background:var(--panel); border-radius:16px; padding:16px; margin-bottom:16px; }
+  label { display:block; color:var(--muted); font-size:14px; margin-bottom:6px; }
+  input[type=text] { width:100%; font-size:18px; padding:12px 14px; border-radius:10px; border:2px solid transparent; background:#1B2A41; color:#fff; }
+  input[type=text]:focus { outline:none; border-color:var(--gold); }
+  .big { display:block; width:100%; font-size:21px; font-weight:700; padding:18px; border:0; border-radius:14px; background:var(--gold); color:var(--navy); cursor:pointer; }
+  .big:disabled, .row button:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; }
+  .row button { flex:1; font-size:18px; padding:14px 6px; border:0; border-radius:12px; background:#34486A; color:#fff; cursor:pointer; }
+  .row button:active, .big:active { transform:scale(.97); }
+  .bar { height:12px; background:#1B2A41; border-radius:6px; overflow:hidden; margin:10px 0 6px; }
+  .bar div { height:100%; width:0; background:var(--gold); transition:width .2s; }
+  .status { font-size:15px; color:var(--muted); min-height:22px; }
+  .ok { color:var(--green); } .err { color:var(--red); }
+  .hint { font-size:13px; color:var(--muted); margin-top:10px; }
+  .hidden { display:none; }
+  #fehlerliste { font-size:13px; color:var(--red); margin:8px 0 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fotos an den PC</h1>
+  <p class="sub" id="verbindung">Verbinde …</p>
+
+  <div class="card" id="zugangfehlt" hidden>
+    <strong class="err">Zugang abgelaufen.</strong><br>
+    Bitte den QR-Code am PC neu scannen. „Beamer-Fotos PC“ muss am PC laufen.
+  </div>
+
+  <div id="inhalt">
+    <div class="card">
+      <label for="unterordner">Unterordner (optional)</label>
+      <input type="text" id="unterordner" maxlength="80" placeholder="leer = direkt in den Ordner am PC" autocomplete="off">
+      <p class="hint" id="vorschau"></p>
+    </div>
+
+    <div class="card">
+      <button class="big" id="waehlen">📷 Fotos auswählen</button>
+      <div class="row" style="margin-top:10px">
+        <button id="waehlenvideo">🎬 Videos</button>
+        <button id="waehlenalle">📁 Andere Dateien</button>
+      </div>
+      <!-- Je Art ein eigenes Feld: gemischte Typen lassen manche Browser (z. B. Firefox) nach der Kamera fragen. -->
+      <input type="file" id="dateien" accept="image/*" multiple hidden>
+      <input type="file" id="videodateien" accept="video/*" multiple hidden>
+      <input type="file" id="alledateien" multiple hidden>
+      <div id="fortschritt" class="hidden">
+        <div class="bar"><div id="balken"></div></div>
+        <div class="status" id="status"></div>
+        <ul id="fehlerliste"></ul>
+        <button class="big hidden" id="nochmal" style="margin-top:10px;background:#34486A;color:#fff">Fehlgeschlagene erneut senden</button>
+      </div>
+      <p class="hint">Die Dateien werden unverändert in voller Größe kopiert. Während des Sendens den Bildschirm des Handys eingeschaltet lassen. Schon vorhandene Dateien (gleicher Name, gleiche Größe) werden übersprungen.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var token = new URLSearchParams(location.search).get("t") || "";
+  var folderInput = document.getElementById("unterordner");
+  var retryButton = document.getElementById("nochmal");
+  var progressBox = document.getElementById("fortschritt");
+  var bar = document.getElementById("balken");
+  var statusLine = document.getElementById("status");
+  var errorList = document.getElementById("fehlerliste");
+  var EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heif", "image/webp": ".webp", "image/gif": ".gif",
+    "video/mp4": ".mp4", "video/quicktime": ".mov", "video/x-matroska": ".mkv", "video/x-msvideo": ".avi", "video/webm": ".webm", "video/3gpp": ".3gp" };
+  var queue = [], failed = [], busy = false, sentTotal = 0, batchDone = 0, batchSize = 0, batchDuplicates = 0, folderName = "";
+
+  function setButtons(disabled) {
+    ["waehlen", "waehlenvideo", "waehlenalle"].forEach(function (id) { document.getElementById(id).disabled = disabled; });
+  }
+
+  try { folderInput.value = localStorage.getItem("pcFolder") || ""; } catch (e) {}
+  folderInput.addEventListener("input", function () {
+    try { localStorage.setItem("pcFolder", folderInput.value.trim()); } catch (e) {}
+    preview();
+  });
+  function preview() {
+    var sub = folderInput.value.trim();
+    document.getElementById("vorschau").textContent = folderName
+      ? "Ziel am PC: „" + folderName + (sub ? "\\" + sub : "") + "“."
+      : "";
+  }
+
+  function api(path) { return path + (path.indexOf("?") < 0 ? "?" : "&") + "t=" + encodeURIComponent(token); }
+  function gb(bytes) { return (bytes / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " GB"; }
+
+  function denied() {
+    document.getElementById("zugangfehlt").hidden = false;
+    document.getElementById("inhalt").style.display = "none";
+    document.getElementById("verbindung").textContent = "Nicht verbunden";
+  }
+
+  function checkConnection() {
+    fetch(api("/api/info"), { cache: "no-store" }).then(function (r) {
+      if (r.status === 403) { denied(); return null; }
+      return r.json();
+    }).then(function (info) {
+      if (!info) return;
+      folderName = info.folder;
+      document.getElementById("verbindung").textContent =
+        "Verbunden mit dem PC · " + info.location + (info.free >= 0 ? " · " + gb(info.free) + " frei" : "");
+      preview();
+    }).catch(function () {
+      document.getElementById("verbindung").textContent = "PC nicht erreichbar – läuft „Beamer-Fotos PC“ dort?";
+    });
+  }
+
+  function fileName(file) {
+    var n = file.name || "foto";
+    if (!/\.[A-Za-z0-9]{2,5}$/.test(n)) n += EXT[file.type] || "";
+    return n;
+  }
+
+  function send(file) {
+    return new Promise(function (resolve, reject) {
+      var url = api("/api/upload?folder=" + encodeURIComponent(folderInput.value.trim()) +
+        "&name=" + encodeURIComponent(fileName(file)) + (file.lastModified ? "&mtime=" + file.lastModified : ""));
+      var x = new XMLHttpRequest();
+      x.open("PUT", url);
+      x.timeout = 3 * 60 * 60 * 1000;
+      x.upload.onprogress = function (e) {
+        if (e.lengthComputable && batchSize > 0) {
+          bar.style.width = (100 * (batchDone + e.loaded / e.total) / batchSize).toFixed(1) + "%";
+        }
+      };
+      x.onload = function () {
+        if (x.status === 200) {
+          var dup = false;
+          try { dup = !!JSON.parse(x.responseText).duplicate; } catch (e) {}
+          resolve(dup);
+          return;
+        }
+        if (x.status === 403) denied();
+        var msg = "Fehler " + x.status;
+        try { msg = JSON.parse(x.responseText).error || msg; } catch (e) {}
+        reject(new Error(msg));
+      };
+      x.onerror = function () { reject(new Error("Verbindung unterbrochen")); };
+      x.ontimeout = function () { reject(new Error("Zeitüberschreitung")); };
+      x.send(file);
+    });
+  }
+
+  function show() {
+    statusLine.className = "status";
+    if (busy) {
+      statusLine.textContent = "Sende " + Math.min(batchDone + 1, batchSize) + " von " + batchSize + " …";
+    } else {
+      bar.style.width = batchSize ? "100%" : "0";
+      if (failed.length) {
+        statusLine.className = "status err";
+        statusLine.textContent = (batchSize - failed.length) + " von " + batchSize + " gesendet, " + failed.length + " fehlgeschlagen.";
+      } else {
+        statusLine.className = "status ok";
+        var fresh = batchSize - batchDuplicates;
+        statusLine.textContent = "✓ " + fresh + (fresh === 1 ? " Datei" : " Dateien") + " am PC" +
+          (batchDuplicates ? " · " + batchDuplicates + " schon vorhanden (übersprungen)" : "") +
+          ". Insgesamt gesendet: " + sentTotal + ".";
+      }
+    }
+    retryButton.classList.toggle("hidden", busy || failed.length === 0);
+  }
+
+  function run() {
+    if (busy) return;
+    busy = true;
+    setButtons(true);
+    progressBox.classList.remove("hidden");
+    (function next() {
+      if (!queue.length) {
+        busy = false;
+        setButtons(false);
+        show();
+        checkConnection();
+        return;
+      }
+      var file = queue.shift();
+      show();
+      var attempt = function (tries) {
+        return send(file).catch(function (e) {
+          if (tries > 0 && /Verbindung|Zeit/.test(e.message)) {
+            return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return attempt(tries - 1); });
+          }
+          throw e;
+        });
+      };
+      attempt(1).then(function (dup) {
+        if (dup) batchDuplicates++; else sentTotal++;
+      }).catch(function (e) {
+        failed.push(file);
+        var li = document.createElement("li");
+        li.textContent = (file.name || "Datei") + ": " + e.message;
+        errorList.appendChild(li);
+      }).then(function () {
+        batchDone++;
+        next();
+      });
+    })();
+  }
+
+  function start(files) {
+    if (!files.length) return;
+    errorList.textContent = "";
+    queue = files.slice();
+    failed = [];
+    batchDone = 0;
+    batchDuplicates = 0;
+    batchSize = queue.length;
+    bar.style.width = "0";
+    run();
+  }
+
+  function picker(button, input) {
+    button.addEventListener("click", function () { if (!busy) input.click(); });
+    input.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      input.value = "";
+      start(files);
+    });
+  }
+  picker(document.getElementById("waehlen"), document.getElementById("dateien"));
+  // Firefox (Android) will bei video/* immer auch aufnehmen: dort die allgemeine Dateiauswahl öffnen.
+  if (/Firefox\//.test(navigator.userAgent)) document.getElementById("videodateien").removeAttribute("accept");
+  picker(document.getElementById("waehlenvideo"), document.getElementById("videodateien"));
+  picker(document.getElementById("waehlenalle"), document.getElementById("alledateien"));
+  retryButton.addEventListener("click", function () { start(failed); });
+
+  checkConnection();
+  setInterval(function () { if (!busy) checkConnection(); }, 15000);
+})();
+</script>
+</body>
+</html>

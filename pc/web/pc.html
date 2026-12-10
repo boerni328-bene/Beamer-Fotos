@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beamer-Fotos PC</title>
+<style>
+  :root { --navy:#1B2A41; --panel:#26364F; --gold:#F2C14E; --sky:#5FA8D3; --muted:#B8C4D6; --red:#E57373; --green:#81C784; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--navy); color:#fff; font:17px/1.45 "Segoe UI", Roboto, sans-serif; padding:28px; }
+  main { max-width: 980px; margin: 0 auto; display:grid; grid-template-columns: 380px 1fr; gap:24px; }
+  h1 { grid-column: 1 / -1; color:var(--gold); font-size:30px; margin:0; }
+  h1 small { display:block; color:var(--muted); font-size:15px; font-weight:400; margin-top:4px; }
+  .card { background:var(--panel); border-radius:16px; padding:20px; }
+  .qr { background:#fff; border-radius:12px; padding:10px; }
+  .qr svg { display:block; width:100%; height:auto; }
+  .url { font-family: Consolas, monospace; font-size:14px; color:var(--muted); word-break:break-all; margin-top:12px; user-select:all; }
+  h2 { font-size:16px; color:var(--sky); margin:0 0 8px; font-weight:600; }
+  .folder { font-size:20px; font-weight:600; word-break:break-all; }
+  .muted { color:var(--muted); font-size:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  button { font:inherit; font-size:16px; padding:11px 16px; border:0; border-radius:10px; background:#34486A; color:#fff; cursor:pointer; }
+  button.main { background:var(--gold); color:var(--navy); font-weight:700; }
+  button:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .count { font-size:34px; font-weight:700; color:var(--gold); }
+  ul { margin:8px 0 0; padding-left:20px; font-size:14px; color:var(--muted); max-height:320px; overflow:auto; }
+  .err { color:var(--red); } .ok { color:var(--green); }
+  ol { margin:0; padding-left:20px; color:var(--muted); font-size:15px; }
+  .stack > * + * { margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Beamer-Fotos PC<small>Fotos und Videos vom Handy in einen Ordner auf dem PC oder einem USB-Stick kopieren – ohne App, ohne Kabel, ohne Cloud.</small></h1>
+
+  <div class="stack">
+    <div class="card">
+      <div class="qr" id="qr"></div>
+      <div class="url" id="url"></div>
+    </div>
+    <div class="card">
+      <h2>So geht es</h2>
+      <ol>
+        <li>Handy im selben WLAN wie der PC.</li>
+        <li>QR-Code mit der Kamera des Handys scannen.</li>
+        <li>Auf der Seite „Fotos auswählen“ antippen.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2>Zielordner</h2>
+      <div class="folder" id="ordner">…</div>
+      <div class="muted" id="ort"></div>
+      <div class="row">
+        <button class="main" id="waehlen">Ordner wählen …</button>
+        <button id="oeffnen">Ordner öffnen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Empfangen</h2>
+      <div class="count" id="anzahl">0</div>
+      <div class="muted" id="laeuft"></div>
+      <div class="err" id="fehler"></div>
+      <ul id="liste"></ul>
+    </div>
+    <div class="card">
+      <h2>Zugang</h2>
+      <div class="muted">Nur wer den QR-Code hat, kann Dateien senden. Ein neuer Code sperrt alte Links.</div>
+      <div class="row"><button id="neuercode">Neuen QR-Code erzeugen</button></div>
+      <div class="muted" style="margin-top:14px">Dieses Fenster und das schwarze Fenster „Beamer-Fotos PC“ offen lassen, solange gesendet wird. Schließen des schwarzen Fensters beendet das Programm.</div>
+    </div>
+  </div>
+</main>
+<script src="qr.js"></script>
+<script>
+(function () {
+  "use strict";
+  var shownUrl = "";
+  function gb(bytes) { return (bytes / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " GB"; }
+
+  function render(s) {
+    if (s.url !== shownUrl) {
+      shownUrl = s.url;
+      qrDraw(document.getElementById("qr"), s.url);
+      document.getElementById("url").textContent = s.url;
+    }
+    document.getElementById("ordner").textContent = s.folder;
+    document.getElementById("ort").textContent = s.location + (s.free >= 0 ? " · " + gb(s.free) + " frei" : "");
+    document.getElementById("anzahl").textContent = s.count + (s.count === 1 ? " Datei" : " Dateien");
+    document.getElementById("laeuft").textContent = (s.busy ? "Empfange " + s.busy + " …" : "") +
+      (s.duplicates ? (s.busy ? " · " : "") + s.duplicates + " schon vorhanden (übersprungen)" : "");
+    document.getElementById("fehler").textContent = s.error ? "Fehler: " + s.error : "";
+    var list = document.getElementById("liste");
+    list.textContent = "";
+    s.recent.forEach(function (n) {
+      var li = document.createElement("li");
+      li.textContent = n;
+      list.appendChild(li);
+    });
+  }
+
+  function poll() {
+    fetch("/pc/status", { cache: "no-store" }).then(function (r) { return r.json(); }).then(render).catch(function () {
+      document.getElementById("fehler").textContent = "Programm nicht erreichbar – wurde das schwarze Fenster geschlossen?";
+    });
+  }
+
+  function post(path) {
+    return fetch(path, { method: "POST" }).then(function (r) { return r.json(); }).then(function (s) { if (s.url) render(s); }).catch(function () {});
+  }
+  document.getElementById("waehlen").addEventListener("click", function () { post("/pc/ordner"); });
+  document.getElementById("oeffnen").addEventListener("click", function () { post("/pc/oeffnen"); });
+  document.getElementById("neuercode").addEventListener("click", function () {
+    if (confirm("Neuen QR-Code erzeugen? Der alte gilt dann nicht mehr.")) post("/pc/neuercode");
+  });
+
+  poll();
+  setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>
