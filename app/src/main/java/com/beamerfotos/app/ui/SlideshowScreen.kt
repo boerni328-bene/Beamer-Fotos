@@ -177,6 +177,8 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
     // Bei Paaren und Collagen: alle Fotos des vorigen Bildes (das erste ist [previous]).
     var previousGroup by remember { mutableStateOf<List<Photo>>(emptyList()) }
     var previousKb by remember { mutableFloatStateOf(0f) }
+    // Ist das Bild an [index] geladen und eingeblendet? Bis dahin bleibt das vorige Bild stehen (kein dunkler Bildschirm).
+    var currentReady by remember { mutableStateOf(false) }
     var direction by remember { mutableIntStateOf(1) }
     val transition = remember { Animatable(1f) }
     val kenBurns = remember { Animatable(0f) }
@@ -216,18 +218,18 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
     fun goTo(target: Int, dir: Int) {
         if (photos.isEmpty()) return
         val newIndex = target.mod(photos.size)
-        previousGroup = groupFrom(index)
-        previous = photos.getOrNull(index)
-        previousKb = kenBurns.value
+        // Wird schnell weitergeschaltet, bevor das Bild geladen ist, bleibt das zuletzt sichtbare stehen.
+        if (currentReady || previous == null) {
+            previousGroup = groupFrom(index)
+            previous = photos.getOrNull(index)
+            previousKb = kenBurns.value
+        }
         index = newIndex
         direction = dir
         endZoom()
         if (pendingNew > 0) pendingNew--
-        val duration = if (settings.transition == Transition.NONE) 0 else TRANSITION_MS
-        scope.launch {
-            transition.snapTo(0f)
-            transition.animateTo(1f, tween(duration))
-        }
+        currentReady = false
+        // Der Übergang startet erst, wenn das neue Bild geladen ist (siehe unten).
     }
 
     fun next(manual: Boolean) {
@@ -301,9 +303,9 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
     }
 
     // Weiterschalten nach der Anzeigedauer (nicht bei Pause, offenem Menü oder Vergrößerung).
-    LaunchedEffect(photos.getOrNull(index)?.key, paused, settings.intervalSec, panel, zoomMode, settings.layout) {
+    LaunchedEffect(photos.getOrNull(index)?.key, paused, settings.intervalSec, panel, zoomMode, settings.layout, currentReady) {
         val isVideo = photos.getOrNull(index)?.isVideo == true
-        if (!paused && settings.intervalSec > 0 && panel == Overlay.NONE && !zoomMode && photos.size > 1 && !isVideo) {
+        if (currentReady && !paused && settings.intervalSec > 0 && panel == Overlay.NONE && !zoomMode && photos.size > 1 && !isVideo) {
             // Bilder mit mehreren Fotos etwas länger zeigen.
             val factor = if (groupAt(index) > 1) 1.5f else 1f
             delay((settings.intervalSec * 1000L * factor).toLong() + TRANSITION_MS)
@@ -465,6 +467,17 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
         val groupImages = listOf(currentImage) + currentGroup.drop(1).map { key(it.key) { fullImage(it) } }
         val previousGroupImages = listOf(previousImage) + previousGroup.drop(1).map { key(it.key) { fullImage(it) } }
 
+        // Übergang erst zeigen, wenn das neue Bild geladen ist; bis dahin bleibt das vorige stehen.
+        // Lädt ein Foto gar nicht (z. B. beschädigt), geht es nach 6 Sekunden trotzdem weiter.
+        val imagesReady = current != null && groupImages.all { it != null }
+        LaunchedEffect(index, imagesReady) {
+            if (currentReady) return@LaunchedEffect
+            if (!imagesReady) delay(6000)
+            transition.snapTo(0f)
+            currentReady = true
+            transition.animateTo(1f, tween(if (settings.transition == Transition.NONE) 0 else TRANSITION_MS))
+        }
+
         // Nächstes Bild schon vorab laden (und verbessern).
         LaunchedEffect(index, photos.size, settings.adjust, adjusts, settings.layout) {
             if (photos.isEmpty()) return@LaunchedEffect
@@ -475,11 +488,18 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
                 }
             }
             groupFrom(nextStart).forEach { val a = adjustOf(it); ImageLoader.full(it.file, widthPx, heightPx, a.autoEnhance, a.sharpness) }
+            // Bei einzelnen Fotos auch das vorige, damit Zurückblättern ebenso schnell geht.
+            if (settings.layout == Layout.SINGLE && photos.size > 2) {
+                val before = photos[(index - 1).mod(photos.size)]
+                val a = adjustOf(before)
+                ImageLoader.full(before.file, widthPx, heightPx, a.autoEnhance, a.sharpness)
+            }
         }
 
-        val p = transition.value
+        // Solange das neue Bild lädt, gilt der Übergang als noch nicht begonnen (das vorige bleibt sichtbar).
+        val p = if (currentReady) transition.value else 0f
         val mode = settings.transition
-        val showPrevious = previous != null && p < 1f && mode != Transition.NONE
+        val showPrevious = previous != null && p < 1f
         fun kbZoom(v: Float) = if (mode == Transition.KEN_BURNS) 1f + 0.12f * v else 1f
         fun kbPan(photo: Photo?, v: Float): Offset {
             if (mode != Transition.KEN_BURNS || photo == null) return Offset.Zero

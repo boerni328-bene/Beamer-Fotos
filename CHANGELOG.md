@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.12.1] – 2026-12-10 (versionCode 20)
+
+### Behoben
+- **Kein dunkler Bildschirm mehr beim Weiterschalten:** Das bisherige Foto bleibt stehen, bis das nächste geladen ist, dann folgt der Übergang. Wird schnell mehrmals gedrückt, bleibt das zuletzt sichtbare Foto stehen. Neben dem nächsten wird jetzt auch das vorige Foto vorab geladen, damit Zurückblättern ebenso schnell geht. Die Anzeigedauer zählt erst, wenn das Foto zu sehen ist.
+
 ## [0.12.0] – 2026-12-10 (versionCode 19)
 
 ### Behoben
