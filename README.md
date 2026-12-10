@@ -32,6 +32,8 @@ Zoom: ▲ und ▼ gedrückt halten zoomt fließend, OK wechselt zum Verschieben 
 
 **Fotos je Bild** (Einstellungen): ein Foto, zwei Hochformat-Fotos nebeneinander oder Collage aus bis zu 4 Fotos.
 
+**Durchsuchen** (Startseite, oder in der Diashow ▲ → „Ordner“): links eine Randleiste mit allen Ordnern und Fotos als Vorschau, rechts groß das ausgewählte Foto. OK öffnet einen Ordner bzw. startet die Diashow ab dem Foto, ▶ zeigt es im Vollbild, Zurück geht eine Ebene zurück.
+
 **Zeitleiste** (Startseite): alle Fotos nach Jahr und Monat der Aufnahme. Gibt es Fotos vom heutigen Tag aus früheren Jahren, erscheint auf der Startseite **Heute vor x Jahren**.
 
 ## Fotos ordnen

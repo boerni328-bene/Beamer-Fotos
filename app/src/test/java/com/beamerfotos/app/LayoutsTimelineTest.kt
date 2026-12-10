@@ -76,4 +76,11 @@ class LayoutsTimelineTest {
         assertEquals("Heute vor 1 Jahr (2)", Timeline.todayLabel(listOf(1, 1), 2))
         assertEquals("An diesem Tag (5)", Timeline.todayLabel(listOf(1, 4), 5))
     }
+
+    @Test fun zurueckLiestBeiVielenFotosNurWenigeDateikoepfe() {
+        var reads = 0
+        val start = Layouts.previousStart(5000, 6000, Layout.PAIRS, { false }, { reads++; true })
+        assertEquals(4998, start)
+        assertTrue(reads <= Layouts.BACK_WINDOW * 2)
+    }
 }

@@ -82,6 +82,7 @@ fun HomeScreen(
     onDevice: () -> Unit,
     onMusic: () -> Unit,
     onTimeline: () -> Unit,
+    onBrowse: () -> Unit,
 ) {
     val albums by graph.store.albums.collectAsState()
     val settings by graph.settings.state.collectAsState()
@@ -167,6 +168,8 @@ fun HomeScreen(
                         Spacer(Modifier.width(16.dp))
                     }
                     TvButton("Zeitleiste", onClick = onTimeline)
+                    Spacer(Modifier.width(16.dp))
+                    TvButton("Durchsuchen", onClick = onBrowse)
                     Spacer(Modifier.width(16.dp))
                     TvButton("Gerät & USB", onClick = onDevice)
                     Spacer(Modifier.width(16.dp))

@@ -43,5 +43,6 @@ Zuerst `docs/uebergabe/uebergabe.md` lesen (einzige Übergabedatei, wird übersc
 - `data/Layouts.kt` (Paare und Collagen) und `data/Timeline.kt` (Zeitleiste, „Heute vor x Jahren“), beide getestet; `ui/TimelineScreen.kt`.
 - USB-Speicher: `PhotoStore.locations()` über `StorageManager`, Ordner `Pictures/Beamer-Fotos` und `Music/Beamer-Fotos` auf dem Stick.
 - Handy-Fernbedienung: `UploadServer.show` (`ShowState`, von der Diashow gesetzt), `/api/show`, `/api/thumb`, `/api/stations`, Befehle `goto`, `zoom`, `station`.
+- `ui/BrowseScreen.kt` (Durchsuchen: Randleiste mit Ordnern und Fotos, großes Bild).
 - `data/Sizes.kt` (sichere Bildgröße beim Laden, getestet), `data/CrashLog.kt` (Absturzbericht in den Einstellungen).
 - `pc/`: Beamer-Fotos PC (Windows, PowerShell + eingebettetes C# `PcServer.cs`, Seiten in `pc/web`, eigener QR-Erzeuger `qr.js`). Nicht Teil der APK.

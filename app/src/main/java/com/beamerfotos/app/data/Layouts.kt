@@ -15,6 +15,9 @@ data class Cell(val x: Float, val y: Float, val w: Float, val h: Float)
 object Layouts {
     const val COLLAGE_SIZE = 4
 
+    /** So viele Fotos schaut [previousStart] höchstens zurück. */
+    const val BACK_WINDOW = 12
+
     /** Anzahl Fotos im Bild, das bei [start] beginnt. */
     fun groupSize(start: Int, count: Int, layout: Layout, isVideo: (Int) -> Boolean, isPortrait: (Int) -> Boolean): Int {
         if (start !in 0 until count || isVideo(start)) return 1
@@ -33,10 +36,12 @@ object Layouts {
     fun previousStart(start: Int, count: Int, layout: Layout, isVideo: (Int) -> Boolean, isPortrait: (Int) -> Boolean): Int {
         if (count == 0) return 0
         if (layout == Layout.SINGLE) return if (start <= 0) count - 1 else start - 1
-        // Die Bilder von vorn durchgehen; das letzte, das vor [start] beginnt (am Anfang: das letzte überhaupt).
+        // Die Bilder kurz vor [start] durchgehen; das letzte, das vor [start] beginnt (am Anfang: das letzte überhaupt).
+        // Nur ein kurzes Stück, nicht von vorn: bei Tausenden Fotos dauerte das sonst so lange,
+        // dass Android die App beendete (für Paare wird jeder Dateikopf gelesen).
         val limit = if (start <= 0) count else start
-        var s = 0
-        var last = 0
+        var s = maxOf(0, limit - BACK_WINDOW)
+        var last = s
         while (s < limit) {
             last = s
             s += groupSize(s, count, layout, isVideo, isPortrait)

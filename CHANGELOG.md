@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.13.0] – 2026-12-10 (versionCode 21)
+
+### Neu
+- **Durchsuchen mit Randleiste** (Startseite → „Durchsuchen“, in der Diashow ▲ → „Ordner“): Links eine Leiste mit allen Ordnern (eigene Alben, Beamer, USB-Stick) samt Vorschaubild, rechts groß das ausgewählte Foto. OK öffnet einen Ordner, darin zeigt die Leiste die Fotos; das gewählte Foto erscheint sofort groß (erst als Vorschau, dann scharf). OK startet die Diashow ab diesem Foto, ▶ zeigt das Foto im Vollbild (◀ ▶ blättern), Zurück führt eine Ebene zurück. Aus der Diashow geöffnet, steht die Leiste gleich beim aktuellen Foto.
+
+### Behoben
+- **Absturz beim Zurückschalten** bei „Hochformat paarweise“ und „Collage“ mit vielen Fotos: Die App ging dafür alle Fotos von vorn durch und las dabei die Dateiköpfe – bei Tausenden Fotos vom USB-Stick so lange, dass Android sie beendete. Jetzt schaut sie nur die letzten 12 Fotos an.
+
 ## [0.12.1] – 2026-12-10 (versionCode 20)
 
 ### Behoben

@@ -144,7 +144,13 @@ private fun rememberFull(photo: Photo?, width: Int, height: Int, auto: Boolean, 
  * Ist ein Foto vergrößert, verschieben die Pfeiltasten den Ausschnitt und OK zeigt wieder alles.
  */
 @Composable
-fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sender: String? = null) {
+fun SlideshowScreen(
+    graph: AppGraph,
+    albumKey: String?,
+    startKey: String?,
+    sender: String? = null,
+    onBrowse: (String?) -> Unit = {},
+) {
     val settings by graph.settings.state.collectAsState()
     val albums by graph.store.albums.collectAsState()
     val mediaAlbums by graph.media.albums.collectAsState()
@@ -669,6 +675,10 @@ fun SlideshowScreen(graph: AppGraph, albumKey: String?, startKey: String?, sende
                     panel = Overlay.NONE
                 },
                 onPicture = { panel = Overlay.PICTURE },
+                onBrowse = {
+                    panel = Overlay.NONE
+                    onBrowse(current?.key)
+                },
                 onZoom = {
                     zoomMode = true
                     panMode = false
@@ -826,6 +836,7 @@ private fun MenuPanel(
     onFavorite: () -> Unit,
     onHide: () -> Unit,
     onPicture: () -> Unit,
+    onBrowse: () -> Unit,
     onZoom: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -869,6 +880,7 @@ private fun MenuPanel(
                 graph.settings.update { it.copy(intervalSec = nextInterval(it.intervalSec)) }
             })
             TvButton("Bild", onClick = onPicture)
+            TvButton("Ordner", onClick = onBrowse)
             MusicMenuButton(graph, onHint = { musicHint = it })
             TvButton("Übergang: ${s.transition.label}", onClick = {
                 graph.settings.update { it.copy(transition = it.transition.cycle()) }

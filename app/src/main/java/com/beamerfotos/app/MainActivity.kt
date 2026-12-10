@@ -27,6 +27,7 @@ import com.beamerfotos.app.ui.HomeScreen
 import com.beamerfotos.app.ui.MusicScreen
 import com.beamerfotos.app.ui.SettingsScreen
 import com.beamerfotos.app.ui.SlideshowScreen
+import com.beamerfotos.app.ui.BrowseScreen
 import com.beamerfotos.app.ui.TimelineScreen
 
 class MainActivity : ComponentActivity() {
@@ -63,6 +64,7 @@ sealed interface Screen {
     data object Device : Screen
     data object Music : Screen
     data object Timeline : Screen
+    data class Browse(val startKey: String?) : Screen
 }
 
 @Composable
@@ -123,6 +125,7 @@ private fun Screens(
             onDevice = { push(Screen.Device) },
             onMusic = { push(Screen.Music) },
             onTimeline = { push(Screen.Timeline) },
+            onBrowse = { push(Screen.Browse(null)) },
         )
         is Screen.AlbumView -> AlbumScreen(
             graph = graph,
@@ -136,9 +139,18 @@ private fun Screens(
             albumKey = screen.albumKey,
             startKey = screen.startKey,
             sender = screen.sender,
+            onBrowse = { key -> push(Screen.Browse(key)) },
         )
         Screen.Settings -> SettingsScreen(graph = graph)
         Screen.Music -> MusicScreen(graph = graph)
+        is Screen.Browse -> BrowseScreen(
+            graph = graph,
+            startKey = screen.startKey,
+            onPlay = { album, photo ->
+                // Aus der Diashow geöffnet: diese ersetzen statt eine zweite darauf zu legen.
+                replaceStack { s -> s.dropLast(1).let { if (it.lastOrNull() is Screen.Show) it.dropLast(1) else it } + Screen.Show(album, photo) }
+            },
+        )
         Screen.Timeline -> TimelineScreen(graph = graph, onPlay = { push(Screen.Show(it, null)) })
         Screen.Device -> DeviceScreen(
             graph = graph,
