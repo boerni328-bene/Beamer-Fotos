@@ -18,6 +18,17 @@ enum class Fit(val label: String) { FIT("Ganzes Foto"), FILL("Bild füllen") }
 
 enum class Background(val label: String) { BLUR("Foto unscharf"), BLACK("Schwarz") }
 
+/** Was die Diashow zeigt. */
+enum class Content(val label: String) {
+    ALL("Fotos und Videos"), PHOTOS("Nur Fotos"), VIDEOS("Nur Videos");
+
+    fun allows(isVideo: Boolean) = when (this) {
+        ALL -> true
+        PHOTOS -> !isVideo
+        VIDEOS -> isVideo
+    }
+}
+
 /** Einstellungen der Diashow (gelten für alle Alben). */
 data class SlideSettings(
     val intervalSec: Int = 6,
@@ -43,6 +54,8 @@ data class SlideSettings(
     val showClock: Boolean = false,
     /** Mehrere Fotos auf einem Bild: Hochformat paarweise oder Collage. */
     val layout: Layout = Layout.SINGLE,
+    /** Nur Fotos, nur Videos oder beides. */
+    val content: Content = Content.ALL,
 )
 
 const val LOCATION_INTERNAL = "intern"
@@ -127,6 +140,7 @@ class SettingsStore(context: Context) {
             .putBoolean("start_mit_diashow", n.startWithShow)
             .putBoolean("uhr", n.showClock)
             .putString("anordnung", n.layout.name)
+            .putString("inhalt", n.content.name)
             .apply()
     }
 
@@ -267,6 +281,7 @@ class SettingsStore(context: Context) {
             startWithShow = prefs.getBoolean("start_mit_diashow", false),
             showClock = prefs.getBoolean("uhr", false),
             layout = enumOr(prefs.getString("anordnung", null), d.layout),
+            content = enumOr(prefs.getString("inhalt", null), d.content),
         )
     }
 

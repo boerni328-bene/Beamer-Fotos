@@ -3,6 +3,15 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.14.0] – 2026-12-11 (versionCode 24)
+
+### Neu
+- **Diashow zeigt: Fotos und Videos / nur Fotos / nur Videos** – in den Einstellungen und in der Diashow über ▲ → „Zeigen: …“. Beim Umschalten bleibt die Diashow beim aktuellen Foto, wenn es dazugehört.
+- Nicht abspielbare Videos: Die Meldung nennt jetzt das Format (z. B. „AVI: Bild: MPEG-4 Part 2 (DivX/Xvid), Ton: MP3“) und bleibt 8 Sekunden stehen.
+
+### Behoben
+- Verzerrte Standbilder und Vorschaubilder von Hochformat-Videos (vom Handy gedreht gespeichert): Breite und Höhe wurden vertauscht. Die Vorschaubilder von Videos werden neu erzeugt.
+
 ## [0.13.2] – 2026-12-11 (versionCode 23)
 
 ### Neu

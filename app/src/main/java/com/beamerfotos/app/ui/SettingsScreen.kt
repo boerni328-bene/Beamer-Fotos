@@ -91,6 +91,11 @@ fun SettingsScreen(graph: AppGraph) {
                 }
             }
             item {
+                SettingRow("Diashow zeigt", s.content.label) {
+                    graph.settings.update { it.copy(content = it.content.cycle()) }
+                }
+            }
+            item {
                 SettingRow("Reihenfolge", s.order.label) { graph.settings.update { it.copy(order = it.order.cycle()) } }
             }
             item {

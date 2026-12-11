@@ -60,7 +60,10 @@ object ImageLoader {
     }
 
     private fun diskThumb(f: File): File? =
-        thumbDir?.let { File(it, key(f).hashCode().toUInt().toString(16) + "_" + f.length() + ".jpg") }
+        // Videos mit „_v2“: bis 0.13 waren Standbilder von Hochformat-Videos verzerrt und werden neu erzeugt.
+        thumbDir?.let {
+            File(it, key(f).hashCode().toUInt().toString(16) + "_" + f.length() + (if (Names.isVideo(f.name)) "_v2" else "") + ".jpg")
+        }
 
     /** Vorschaubild als JPEG (für die Handy-Seite). */
     suspend fun thumbJpeg(f: File): ByteArray? {
@@ -153,8 +156,14 @@ object ImageLoader {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(f.absolutePath)
-            val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: longSide
-            val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: longSide
+            val rawW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: longSide
+            val rawH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: longSide
+            // Hochformat-Videos vom Handy sind quer gespeichert und gedreht markiert; das Standbild kommt
+            // schon gedreht heraus, also Breite und Höhe tauschen (sonst wird es verzerrt).
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            val turned = rotation % 180 != 0
+            val w = if (turned) rawH else rawW
+            val h = if (turned) rawW else rawH
             val scale = min(1f, longSide.toFloat() / max(w, h).coerceAtLeast(1))
             retriever.getScaledFrameAtTime(
                 1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC,

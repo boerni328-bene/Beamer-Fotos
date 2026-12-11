@@ -59,7 +59,7 @@ Startseite → **Gerät & USB-Stick**: alle Fotos, die schon auf dem Beamer oder
 
 **Bilderrahmen:** Einstellungen → Bilderrahmen: Diashow startet nach einigen Minuten ohne Bedienung oder gleich beim Öffnen, auf Wunsch mit Uhrzeit.
 
-Weitere Einstellungen (Startseite → Einstellungen): Reihenfolge (Aufnahmezeit, Eingang, Zufall), Hintergrund bei Hochformat, Wiederholen, neue Fotos sofort zeigen (Live-Diashow für Feiern), Speicherort intern oder USB-Stick, alles auf einen anderen Speicher verschieben, neuer QR-Code, alle Fotos löschen.
+Weitere Einstellungen (Startseite → Einstellungen): Diashow zeigt Fotos und Videos, nur Fotos oder nur Videos (auch in der Diashow über ▲ → „Zeigen“), Reihenfolge (Aufnahmezeit, Eingang, Zufall), Hintergrund bei Hochformat, Wiederholen, neue Fotos sofort zeigen (Live-Diashow für Feiern), Speicherort intern oder USB-Stick, alles auf einen anderen Speicher verschieben, neuer QR-Code, alle Fotos löschen.
 
 ## Installation auf dem Beamer
 

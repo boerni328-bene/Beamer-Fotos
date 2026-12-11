@@ -45,7 +45,7 @@ fun VideoPlayer(
     volume: Float,
     control: VideoControl,
     onEnded: () -> Unit,
-    onError: () -> Unit,
+    onError: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -64,7 +64,7 @@ fun VideoPlayer(
                 if (state == Player.STATE_ENDED) ended()
             }
 
-            override fun onPlayerError(error: PlaybackException) = failed()
+            override fun onPlayerError(error: PlaybackException) = failed(VideoFormats.describe(file, error.errorCodeName))
         }
         player.addListener(listener)
         control.player = player

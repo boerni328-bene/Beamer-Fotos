@@ -171,7 +171,7 @@ fun SlideshowScreen(
             (own + media).flatMap { it.photos }.filter { Timeline.matches(albumKey, it.captured) }.distinctBy { it.key }
         albumKey.startsWith("media:") -> media.filter { it.location.id == albumKey }.flatMap { it.photos }
         else -> (own + media).filter { it.key == albumKey }.flatMap { it.photos }
-    }.filter { (sender == null || it.sender == sender) && it.key !in hidden }
+    }.filter { (sender == null || it.sender == sender) && it.key !in hidden && settings.content.allows(it.isVideo) }
 
     val seed = remember { System.currentTimeMillis() }
     val photos = remember { mutableStateListOf<Photo>().apply { addAll(ordered(source(albums, mediaAlbums), settings.order, seed)) } }
@@ -203,6 +203,7 @@ fun SlideshowScreen(
     val rootFocus = remember { FocusRequester() }
     val videoControl = remember { VideoControl() }
     var videoError by remember { mutableStateOf<String?>(null) }
+    var videoErrorText by remember { mutableStateOf("") }
 
     fun endZoom() {
         zoomMode = false
@@ -295,6 +296,21 @@ fun SlideshowScreen(
         } else {
             photos.addAll(fresh)
         }
+    }
+
+    // „Fotos und Videos / nur Fotos / nur Videos“ geändert: Liste neu aufbauen, beim aktuellen Foto bleiben, falls es noch dazugehört.
+    val contentShown = remember { arrayOf(settings.content) }
+    LaunchedEffect(settings.content) {
+        if (contentShown[0] == settings.content) return@LaunchedEffect
+        contentShown[0] = settings.content
+        val currentKey = photos.getOrNull(index)?.key
+        val fresh = ordered(source(albums, mediaAlbums), settings.order, seed)
+        photos.clear()
+        photos.addAll(fresh)
+        index = photos.indexOfFirst { it.key == currentKey }.coerceAtLeast(0)
+        previous = null
+        pendingNew = 0
+        currentReady = false
     }
 
     // Position merken (Fortsetzen und „Weiter ansehen“ auf der Startseite).
@@ -609,14 +625,17 @@ fun SlideshowScreen(
                     volume = 1f,
                     control = videoControl,
                     onEnded = { if (settings.intervalSec > 0 && !paused) next(manual = false) },
-                    onError = { videoError = current.key },
+                    onError = { reason ->
+                        videoErrorText = reason
+                        videoError = current.key
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
         }
         if (current != null && videoError == current.key) {
             Text(
-                "Dieses Video kann der Beamer nicht abspielen (Format wird nicht unterstützt).",
+                "Dieses Video kann der Beamer nicht abspielen.\n$videoErrorText",
                 color = Color.White, fontSize = 20.sp, style = shadowText,
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -625,7 +644,7 @@ fun SlideshowScreen(
                     .padding(horizontal = 24.dp, vertical = 14.dp),
             )
             LaunchedEffect(current.key) {
-                delay(4000)
+                delay(8000)
                 if (settings.intervalSec > 0 && !paused) next(manual = false)
             }
         }
@@ -897,6 +916,9 @@ private fun MenuPanel(
             })
             TvButton("Bild", onClick = onPicture)
             TvButton("Ordner", onClick = onBrowse)
+            TvButton("Zeigen: ${s.content.label}", onClick = {
+                graph.settings.update { it.copy(content = it.content.cycle()) }
+            })
             MusicMenuButton(graph, onHint = { musicHint = it })
             TvButton("Übergang: ${s.transition.label}", onClick = {
                 graph.settings.update { it.copy(transition = it.transition.cycle()) }
