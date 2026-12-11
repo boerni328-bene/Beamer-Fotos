@@ -34,6 +34,7 @@ Beamer-Fotos: Android-TV-App (Kotlin, Compose, `com.beamerfotos.app`, ab Android
   - Alles wahlweise auf dem USB-Stick; gesendete Musik löschen und verschieben.
 
 ## Offen / nächste Schritte
+0000000. **Offen:** In `build.yml` hat „Herkunftsnachweis anlegen“ vorübergehend `continue-on-error: true` (Sigstore-Störung 11.12.2026, Freigabe Projektinhaber). Wieder entfernen, sobald der Nachweis zuverlässig läuft; Releases ohne Nachweis: siehe GitHub-Laufprotokoll.
 0000000. **0.17.0 (ungeprüft):** `EVERYTHING = "alles"` als albumKey (eigene + Medien, distinct); `Order.toggleRandom()` (RANDOM ↔ CAPTURED), Knopf auf Startseite und im Diashow-Menü; Liste wird bei Wechsel von Inhalt oder Reihenfolge neu aufgebaut. Sigstore-Herkunftsnachweis lieferte am 11.12. mehrfach 500 – ggf. Lauf mit `gh run rerun --failed` wiederholen.
 000000. **0.16.0:** HomeScreen: Menü als senkrechte Spalte (250 dp, verticalScroll), Knopf „Beenden“; BackHandler auf der Startseite zeigt ConfirmDialog (jetzt mit `cancel`/`confirmIcon`), „Ja, beenden“ → `Activity.finish()`. Release 0.15.0 scheiterte zweimal am Sigstore-Herkunftsnachweis (500), daher nur 0.16.0.
 00000. **0.15.0 (nicht veröffentlicht):** Randleiste: `yearFolders()` in BrowseScreen baut virtuelle Alben je Aufnahmejahr (Location-ID „jahre“, ohne Doppelte, `captured > 0`) vor den echten Ordnern; Diashow über `Timeline.yearKey` (`playKey`). Aus der Diashow geöffnet, wird der echte Ordner gewählt.
