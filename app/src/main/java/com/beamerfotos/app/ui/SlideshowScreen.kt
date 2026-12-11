@@ -185,6 +185,8 @@ fun SlideshowScreen(
     var previousKb by remember { mutableFloatStateOf(0f) }
     // Ist das Bild an [index] geladen und eingeblendet? Bis dahin bleibt das vorige Bild stehen (kein dunkler Bildschirm).
     var currentReady by remember { mutableStateOf(false) }
+    // OK-Taste: [0] hier gedrückt (sonst wird das Loslassen ignoriert), [1] lang gedrückt (dann keine Pause).
+    val ok = remember { booleanArrayOf(false, false) }
     var direction by remember { mutableIntStateOf(1) }
     val transition = remember { Animatable(1f) }
     val kenBurns = remember { Animatable(0f) }
@@ -418,6 +420,20 @@ fun SlideshowScreen(
                         panDir = Offset.Zero
                     },
                 )
+                // OK kurz: Pause/Weiter (beim Loslassen). OK lang gedrückt: Ordner (Randleiste) öffnen.
+                if (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) {
+                    val down = e.type == KeyEventType.KeyDown
+                    when {
+                        down && e.nativeKeyEvent.repeatCount == 0 -> { ok[0] = true; ok[1] = false }
+                        down && ok[0] && !ok[1] -> {
+                            ok[1] = true
+                            onBrowse(photos.getOrNull(index)?.key)
+                        }
+                        !down && ok[0] && !ok[1] -> { ok[0] = false; togglePause() }
+                        !down -> ok[0] = false
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.MediaFastForward, Key.MediaRewind -> {
@@ -442,7 +458,7 @@ fun SlideshowScreen(
                         if (photos.isNotEmpty()) panel = Overlay.STRIP
                         true
                     }
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause, Key.Spacebar -> {
+                    Key.MediaPlayPause, Key.Spacebar -> {
                         togglePause()
                         true
                     }

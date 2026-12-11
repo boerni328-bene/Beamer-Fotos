@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.13.1] – 2026-12-11 (versionCode 22)
+
+### Neu
+- **OK lang drücken** in der Diashow öffnet sofort die Randleiste beim aktuellen Foto (statt ▲ → „Ordner“). OK kurz drücken schaltet wie bisher Pause/Weiter, jetzt beim Loslassen.
+
 ## [0.13.0] – 2026-12-10 (versionCode 21)
 
 ### Neu

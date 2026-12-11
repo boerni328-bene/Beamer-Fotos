@@ -21,6 +21,7 @@ Die Handy-Seite ist zugleich Fernbedienung: blättern, Pause, Bildleiste zum Ant
 |---|---|
 | ◀ ▶ | voriges / nächstes Foto |
 | OK | Pause / weiter (auch bei Videos) |
+| OK lang drücken | Ordner (Randleiste) beim aktuellen Foto öffnen |
 | ⏪ ⏩ | bei Videos 10 Sekunden zurück / vor |
 | ▲ | Menü: Pause, Musik (▲ ▼ Sender wechseln), Drehen, Zoom (stufenlos bis 6×), Bild (automatisch, Helligkeit, Kontrast, Farbe, Wärme, Schärfe; „Gilt für“: alle Fotos oder nur dieses Foto), Anzeigedauer, Übergang, Bildgröße, Infos, QR-Code, Foto löschen |
 | ▼ | Bildleiste: zu einem beliebigen Foto springen |
@@ -32,7 +33,7 @@ Zoom: ▲ und ▼ gedrückt halten zoomt fließend, OK wechselt zum Verschieben 
 
 **Fotos je Bild** (Einstellungen): ein Foto, zwei Hochformat-Fotos nebeneinander oder Collage aus bis zu 4 Fotos.
 
-**Durchsuchen** (Startseite, oder in der Diashow ▲ → „Ordner“): links eine Randleiste mit allen Ordnern und Fotos als Vorschau, rechts groß das ausgewählte Foto. OK öffnet einen Ordner bzw. startet die Diashow ab dem Foto, ▶ zeigt es im Vollbild, Zurück geht eine Ebene zurück.
+**Durchsuchen** (Startseite, oder in der Diashow OK lang drücken bzw. ▲ → „Ordner“): links eine Randleiste mit allen Ordnern und Fotos als Vorschau, rechts groß das ausgewählte Foto. OK öffnet einen Ordner bzw. startet die Diashow ab dem Foto, ▶ zeigt es im Vollbild, Zurück geht eine Ebene zurück.
 
 **Zeitleiste** (Startseite): alle Fotos nach Jahr und Monat der Aufnahme. Gibt es Fotos vom heutigen Tag aus früheren Jahren, erscheint auf der Startseite **Heute vor x Jahren**.
 

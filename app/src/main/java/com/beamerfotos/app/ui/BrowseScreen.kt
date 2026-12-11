@@ -94,7 +94,19 @@ fun BrowseScreen(graph: AppGraph, startKey: String?, onPlay: (albumKey: String, 
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Kommt man mit langem OK aus der Diashow, laufen noch Tastenwiederholungen und das Loslassen ein:
+    // OK erst wieder beachten, wenn es neu gedrückt wird (sonst startete gleich die Diashow).
+    val okArmed = remember { booleanArrayOf(false) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) okArmed[0] = true
+                !okArmed[0]
+            },
+    ) {
         if (fullView) {
             BigPhoto(selected, rotations[selected?.key] ?: 0, Modifier.fillMaxSize())
             FullViewKeys(
