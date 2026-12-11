@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.13.2] – 2026-12-11 (versionCode 23)
+
+### Neu
+- **Randleiste:** ◀ springt ganz nach oben, ▶ ganz nach unten (in der Ordnerliste und in einem Ordner). Das Vollbild öffnet jetzt **OK lang drücken** auf einem Foto (vorher ▶).
+
 ## [0.13.1] – 2026-12-11 (versionCode 22)
 
 ### Neu

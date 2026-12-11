@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,7 +64,7 @@ import kotlin.math.roundToInt
 /**
  * Durchsuchen wie in einem Bildverwaltungsprogramm: links eine Randleiste mit den Ordnern
  * (eigene Alben, Beamer und USB-Stick), darin die Fotos mit Vorschau; rechts groß das ausgewählte Foto.
- * ▲ ▼ wählen · OK öffnet den Ordner bzw. startet die Diashow ab dem Foto · ▶ Vollbild · Zurück.
+ * ▲ ▼ wählen · ◀ ▶ Anfang/Ende der Liste · OK öffnet den Ordner bzw. startet die Diashow ab dem Foto · OK lang Vollbild · Zurück.
  */
 @Composable
 fun BrowseScreen(graph: AppGraph, startKey: String?, onPlay: (albumKey: String, photoKey: String) -> Unit) {
@@ -172,25 +173,57 @@ private fun Sidebar(
     val list = rememberLazyListState()
     val target = remember { FocusRequester() }
     // Index der Zeile, die beim Öffnen den Fokus bekommt (in der Fotoliste ist Zeile 0 „‹ Alle Ordner“).
-    val targetIndex = if (folder == null) {
-        folders.indexOfFirst { it.key == lastFolderKey }.coerceAtLeast(0)
-    } else {
-        photos.indexOfFirst { it.key == selected?.key }.let { if (it >= 0) it + 1 else 1.coerceAtMost(photos.size) }
+    var targetIndex by remember(folder?.key) {
+        mutableStateOf(
+            if (folder == null) folders.indexOfFirst { it.key == lastFolderKey }.coerceAtLeast(0)
+            else photos.indexOfFirst { it.key == selected?.key }.let { if (it >= 0) it + 1 else 1.coerceAtMost(photos.size) }
+        )
     }
-    LaunchedEffect(folder?.key) {
+    var jump by remember { mutableIntStateOf(0) }
+    LaunchedEffect(folder?.key, jump) {
         runCatching {
             list.scrollToItem((targetIndex - 2).coerceAtLeast(0))
             withFrameNanos { }
             target.requestFocus()
         }
     }
+    // OK lang auf einem Foto: Vollbild; das Loslassen danach startet keine Diashow.
+    val okLong = remember { booleanArrayOf(false) }
 
     Column(
         Modifier
             .width(SIDEBAR)
             .fillMaxHeight()
             .background(Color(0xE60F1826))
-            .padding(top = 18.dp),
+            .padding(top = 18.dp)
+            .onPreviewKeyEvent { e ->
+                val down = e.type == KeyEventType.KeyDown
+                when (e.key) {
+                    // ◀ ganz nach oben, ▶ ganz nach unten.
+                    Key.DirectionLeft, Key.DirectionRight -> {
+                        if (down) {
+                            val first = if (folder == null) 0 else 1.coerceAtMost(photos.size)
+                            val last = if (folder == null) folders.size - 1 else photos.size
+                            targetIndex = (if (e.key == Key.DirectionLeft) first else last).coerceAtLeast(0)
+                            jump++
+                        }
+                        true
+                    }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> when {
+                        folder == null -> false
+                        down && e.nativeKeyEvent.repeatCount == 0 -> { okLong[0] = false; false }
+                        down -> {
+                            if (!okLong[0]) {
+                                okLong[0] = true
+                                onFullView()
+                            }
+                            true
+                        }
+                        else -> okLong[0]
+                    }
+                    else -> false
+                }
+            },
     ) {
         Text(
             folder?.name ?: "Ordner",
@@ -198,7 +231,7 @@ private fun Sidebar(
             modifier = Modifier.padding(horizontal = 18.dp),
         )
         Text(
-            if (folder == null) "▲ ▼ wählen · OK öffnen · Zurück" else "OK Diashow ab hier · ▶ Vollbild · Zurück",
+            if (folder == null) "▲ ▼ wählen · ◀ ▶ Anfang/Ende · OK öffnen" else "OK Diashow ab hier · OK lang Vollbild · ◀ ▶ Anfang/Ende",
             color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
         )
         LazyColumn(state = list, contentPadding = PaddingValues(10.dp)) {
@@ -239,10 +272,7 @@ private fun Sidebar(
                         title = photo.file.name,
                         subtitle = formatDate(photo.captured),
                         selected = photo.key == selected?.key,
-                        modifier = (if (i + 1 == targetIndex) Modifier.focusRequester(target) else Modifier)
-                            .onPreviewKeyEvent { e ->
-                                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { onFullView(); true } else false
-                            },
+                        modifier = if (i + 1 == targetIndex) Modifier.focusRequester(target) else Modifier,
                         onFocus = { onPhotoFocus(photo) },
                         onClick = { onPlay(photo) },
                     )
@@ -314,7 +344,11 @@ private fun FullViewKeys(
                 when (e.key) {
                     Key.DirectionLeft -> { photos.getOrNull(i - 1)?.let(onSelect); true }
                     Key.DirectionRight -> { photos.getOrNull(i + 1)?.let(onSelect); true }
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { selected?.let(onPlay); true }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        // Nur neues Drücken (nicht die Wiederholungen vom langen OK, das hierher geführt hat).
+                        if (e.nativeKeyEvent.repeatCount == 0) selected?.let(onPlay)
+                        true
+                    }
                     Key.DirectionUp, Key.DirectionDown -> { onExit(); true }
                     else -> false
                 }
