@@ -3,6 +3,14 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.16.0] – 2026-12-11 (versionCode 26)
+
+### Neu
+- **Startseite:** Das Menü steht jetzt senkrecht in einer eigenen Spalte (zwischen QR-Code und Alben) und lässt sich nach unten scrollen. Neuer Eintrag „Beenden“.
+- **Zurück auf der Startseite** fragt „Beamer-Fotos beenden?“. Nochmals Zurück oder „Nein“ schließt die Frage, nur „Ja, beenden“ beendet die App.
+
+Hinweis: 0.15.0 wurde wegen einer Störung bei GitHub nicht veröffentlicht; ihre Neuerungen sind in 0.16.0 enthalten.
+
 ## [0.15.0] – 2026-12-11 (versionCode 25)
 
 ### Neu

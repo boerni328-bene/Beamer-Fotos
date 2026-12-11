@@ -33,6 +33,8 @@ Zoom: ▲ und ▼ gedrückt halten zoomt fließend, OK wechselt zum Verschieben 
 
 **Fotos je Bild** (Einstellungen): ein Foto, zwei Hochformat-Fotos nebeneinander oder Collage aus bis zu 4 Fotos.
 
+**Startseite:** links der QR-Code, in der Mitte das Menü (senkrecht, mit ▲ ▼ scrollen), rechts die Alben. Zurück auf der Startseite fragt, ob die App beendet werden soll; nur „Ja, beenden“ beendet sie.
+
 **Durchsuchen** (Startseite, oder in der Diashow OK lang drücken bzw. ▲ → „Ordner“): links eine Randleiste mit allen Ordnern und Fotos als Vorschau – ganz oben je Aufnahmejahr ein Eintrag mit allen Fotos dieses Jahres, egal in welchem Ordner sie liegen, rechts groß das ausgewählte Foto. OK öffnet einen Ordner bzw. startet die Diashow ab dem Foto, OK lang drücken zeigt es im Vollbild, ◀ springt an den Anfang der Liste, ▶ ans Ende, Zurück geht eine Ebene zurück.
 
 **Zeitleiste** (Startseite): alle Fotos nach Jahr und Monat der Aufnahme. Gibt es Fotos vom heutigen Tag aus früheren Jahren, erscheint auf der Startseite **Heute vor x Jahren**.

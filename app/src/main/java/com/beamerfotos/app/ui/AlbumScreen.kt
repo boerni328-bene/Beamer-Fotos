@@ -489,7 +489,15 @@ fun TextInputDialog(
 
 /** Rückfrage, mit der Fernbedienung bedienbar; „Abbrechen“ ist vorausgewählt. */
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    cancel: String = "Abbrechen",
+    confirmIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Filled.Delete,
+) {
     val cancelFocus = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -503,9 +511,9 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
             Text(text, color = Muted, fontSize = 17.sp)
             Spacer(Modifier.height(24.dp))
             Row {
-                TvButton("Abbrechen", onClick = onDismiss, modifier = Modifier.focusRequester(cancelFocus))
+                TvButton(cancel, onClick = onDismiss, modifier = Modifier.focusRequester(cancelFocus))
                 Spacer(Modifier.width(16.dp))
-                TvButton(confirm, onClick = onConfirm, icon = Icons.Filled.Delete)
+                TvButton(confirm, onClick = onConfirm, icon = confirmIcon)
             }
         }
     }

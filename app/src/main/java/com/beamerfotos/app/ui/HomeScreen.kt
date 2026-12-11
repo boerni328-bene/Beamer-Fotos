@@ -2,8 +2,9 @@ package com.beamerfotos.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,12 +100,14 @@ fun HomeScreen(
     val favorites by graph.settings.favorites.collectAsState()
     val allPhotos = rememberAllPhotos(graph)
     val today = remember(allPhotos) { todayPhotos(allPhotos) }
+    var confirmExit by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Box(Modifier.fillMaxSize().background(Navy)) {
         Row(Modifier.fillMaxSize().padding(32.dp)) {
             // Links: so kommen die Fotos auf den Beamer.
             Column(
-                Modifier.width(300.dp).fillMaxHeight(),
+                Modifier.width(260.dp).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Fotos senden", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -139,45 +142,46 @@ fun HomeScreen(
 
             Spacer(Modifier.width(32.dp))
 
-            // Rechts: Alben und Diashow.
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    TvButton(
-                        if (total > 0) "Alle zeigen (${total})" else "Diashow",
-                        onClick = onPlayAll,
-                        icon = Icons.Filled.PlayArrow,
-                        primary = true,
-                        modifier = Modifier.focusRequester(firstFocus),
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    lastShow?.let { last ->
-                        TvButton("Weiter: ${last.title.take(22)} (${last.position}/${last.total})", onClick = {
-                            onPlay(last.albumKey, last.photoKey, last.sender)
-                        })
-                        Spacer(Modifier.width(16.dp))
-                    }
-                    if (favorites.isNotEmpty()) {
-                        TvButton("★ Favoriten (${favorites.size})", onClick = { onPlay(FAVORITES, null, null) })
-                        Spacer(Modifier.width(16.dp))
-                    }
-                    if (today.isNotEmpty()) {
-                        TvButton(
-                            Timeline.todayLabel(today.mapNotNull { Timeline.yearsAgo(it.captured) }, today.size),
-                            onClick = { onPlay(Timeline.TODAY, null, null) },
-                        )
-                        Spacer(Modifier.width(16.dp))
-                    }
-                    TvButton("Zeitleiste", onClick = onTimeline)
-                    Spacer(Modifier.width(16.dp))
-                    TvButton("Durchsuchen", onClick = onBrowse)
-                    Spacer(Modifier.width(16.dp))
-                    TvButton("Gerät & USB", onClick = onDevice)
-                    Spacer(Modifier.width(16.dp))
-                    TvButton(musicLabel, onClick = onMusic)
-                    Spacer(Modifier.width(16.dp))
-                    TvButton("Einstellungen", onClick = onSettings, icon = Icons.Filled.Settings)
+            // Mitte: das Menü, senkrecht zum Hinunterscrollen.
+            val menuWide = Modifier.fillMaxWidth()
+            Column(
+                Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TvButton(
+                    if (total > 0) "Alle zeigen (${total})" else "Diashow",
+                    onClick = onPlayAll,
+                    icon = Icons.Filled.PlayArrow,
+                    primary = true,
+                    modifier = menuWide.focusRequester(firstFocus),
+                )
+                lastShow?.let { last ->
+                    TvButton("Weiter: ${last.title.take(18)} (${last.position}/${last.total})", modifier = menuWide, onClick = {
+                        onPlay(last.albumKey, last.photoKey, last.sender)
+                    })
                 }
-                Spacer(Modifier.height(20.dp))
+                if (favorites.isNotEmpty()) {
+                    TvButton("★ Favoriten (${favorites.size})", modifier = menuWide, onClick = { onPlay(FAVORITES, null, null) })
+                }
+                if (today.isNotEmpty()) {
+                    TvButton(
+                        Timeline.todayLabel(today.mapNotNull { Timeline.yearsAgo(it.captured) }, today.size),
+                        modifier = menuWide,
+                        onClick = { onPlay(Timeline.TODAY, null, null) },
+                    )
+                }
+                TvButton("Durchsuchen", modifier = menuWide, onClick = onBrowse)
+                TvButton("Zeitleiste", modifier = menuWide, onClick = onTimeline)
+                TvButton("Gerät & USB", modifier = menuWide, onClick = onDevice)
+                TvButton(musicLabel, modifier = menuWide, onClick = onMusic)
+                TvButton("Einstellungen", modifier = menuWide, onClick = onSettings, icon = Icons.Filled.Settings)
+                TvButton("Beenden", modifier = menuWide, onClick = { confirmExit = true })
+            }
+
+            Spacer(Modifier.width(28.dp))
+
+            // Rechts: die Alben.
+            Column(Modifier.fillMaxSize()) {
                 if (albums.isEmpty()) {
                     Box(Modifier.fillMaxSize(), Alignment.Center) {
                         Text(
@@ -187,7 +191,7 @@ fun HomeScreen(
                     }
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(180.dp),
+                        columns = GridCells.Adaptive(170.dp),
                         contentPadding = PaddingValues(6.dp),
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -198,6 +202,23 @@ fun HomeScreen(
             }
         }
         ArrivalBanner(graph, Modifier.align(Alignment.TopCenter).padding(top = 16.dp))
+    }
+
+    // Zurück auf der Startseite: erst fragen. Nochmals Zurück schließt die Frage, nur „Ja, beenden“ beendet.
+    BackHandler(enabled = !confirmExit) { confirmExit = true }
+    if (confirmExit) {
+        ConfirmDialog(
+            title = "Beamer-Fotos beenden?",
+            text = "Die App wird geschlossen. Gesendete Fotos bleiben gespeichert.",
+            confirm = "Ja, beenden",
+            cancel = "Nein",
+            confirmIcon = null,
+            onConfirm = {
+                confirmExit = false
+                (context as? android.app.Activity)?.finish()
+            },
+            onDismiss = { confirmExit = false },
+        )
     }
 }
 
