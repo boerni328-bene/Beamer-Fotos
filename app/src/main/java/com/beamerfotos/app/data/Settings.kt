@@ -11,7 +11,10 @@ enum class Transition(val label: String) {
 }
 
 enum class Order(val label: String) {
-    CAPTURED("Aufnahmezeit"), ARRIVAL("Eingang am Beamer"), RANDOM("Zufall")
+    CAPTURED("Aufnahmezeit"), ARRIVAL("Eingang am Beamer"), RANDOM("Zufall");
+
+    /** Zufall an/aus: aus Zufall wird Aufnahmezeit, sonst Zufall. */
+    fun toggleRandom() = if (this == RANDOM) CAPTURED else RANDOM
 }
 
 enum class Fit(val label: String) { FIT("Ganzes Foto"), FILL("Bild füllen") }

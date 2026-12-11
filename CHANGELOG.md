@@ -3,6 +3,12 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.17.0] – 2026-12-11 (versionCode 27)
+
+### Neu
+- **Alles zeigen:** Diashow mit allen verfügbaren Fotos und Videos auf einmal – gesendete, vom Gerät und vom USB-Stick, ohne Doppelte (Startseite → „Alles zeigen“). Der bisherige Knopf heißt jetzt „Gesendete zeigen“.
+- **Zufall an/aus:** Schalter auf der Startseite und in der Diashow (▲ → „Zufall“). Aus = nach Aufnahmezeit. Beim Umschalten in der Diashow bleibt das aktuelle Foto stehen.
+
 ## [0.16.0] – 2026-12-11 (versionCode 26)
 
 ### Neu

@@ -85,6 +85,7 @@ import com.beamerfotos.app.data.Background
 import com.beamerfotos.app.data.Fit
 import com.beamerfotos.app.data.Layout
 import com.beamerfotos.app.data.Layouts
+import com.beamerfotos.app.data.Order
 import com.beamerfotos.app.data.Timeline
 import com.beamerfotos.app.data.Photo
 import com.beamerfotos.app.data.Picture
@@ -116,6 +117,9 @@ private enum class Overlay { NONE, MENU, STRIP, PICTURE }
 
 /** Besondere Diashow: alle Favoriten. */
 const val FAVORITES = "favoriten"
+
+/** Alle Fotos und Videos: eigene Alben, Gerät und USB-Stick (ohne Doppelte). */
+const val EVERYTHING = "alles"
 
 private const val TRANSITION_MS = 900
 private const val MAX_ZOOM = 6f
@@ -167,6 +171,7 @@ fun SlideshowScreen(
     fun source(own: List<Album>, media: List<Album>): List<Photo> = when {
         albumKey == null -> own.flatMap { it.photos }
         albumKey == FAVORITES -> (own + media).flatMap { it.photos }.filter { it.key in favorites }.distinctBy { it.key }
+        albumKey == EVERYTHING -> (own + media).flatMap { it.photos }.distinctBy { it.key }
         Timeline.isTimelineKey(albumKey) ->
             (own + media).flatMap { it.photos }.filter { Timeline.matches(albumKey, it.captured) }.distinctBy { it.key }
         albumKey.startsWith("media:") -> media.filter { it.location.id == albumKey }.flatMap { it.photos }
@@ -298,11 +303,12 @@ fun SlideshowScreen(
         }
     }
 
-    // „Fotos und Videos / nur Fotos / nur Videos“ geändert: Liste neu aufbauen, beim aktuellen Foto bleiben, falls es noch dazugehört.
-    val contentShown = remember { arrayOf(settings.content) }
-    LaunchedEffect(settings.content) {
-        if (contentShown[0] == settings.content) return@LaunchedEffect
+    // „Fotos und Videos / nur Fotos / nur Videos“ oder Zufall geändert: Liste neu aufbauen, beim aktuellen Foto bleiben, falls es noch dazugehört.
+    val contentShown = remember { arrayOf<Any>(settings.content, settings.order) }
+    LaunchedEffect(settings.content, settings.order) {
+        if (contentShown[0] == settings.content && contentShown[1] == settings.order) return@LaunchedEffect
         contentShown[0] = settings.content
+        contentShown[1] = settings.order
         val currentKey = photos.getOrNull(index)?.key
         val fresh = ordered(source(albums, mediaAlbums), settings.order, seed)
         photos.clear()
@@ -319,6 +325,7 @@ fun SlideshowScreen(
         val title = when {
             albumKey == null -> "Alle Fotos"
             albumKey == FAVORITES -> "Favoriten"
+            albumKey == EVERYTHING -> "Alles (Beamer, Gerät, USB)"
             Timeline.isTimelineKey(albumKey) -> Timeline.title(albumKey)
             albumKey.startsWith("media:") -> mediaAlbums.firstOrNull { it.location.id == albumKey }?.location?.label ?: "Gerät"
             else -> (albums + mediaAlbums).firstOrNull { it.key == albumKey }?.name ?: photo.album
@@ -389,6 +396,7 @@ fun SlideshowScreen(
         val title = when {
             albumKey == null -> "Alle Fotos"
             albumKey == FAVORITES -> "Favoriten"
+            albumKey == EVERYTHING -> "Alles (Beamer, Gerät, USB)"
             Timeline.isTimelineKey(albumKey) -> Timeline.title(albumKey)
             albumKey.startsWith("media:") -> "Gerät und USB"
             else -> photos.getOrNull(index)?.album ?: ""
@@ -918,6 +926,9 @@ private fun MenuPanel(
             TvButton("Ordner", onClick = onBrowse)
             TvButton("Zeigen: ${s.content.label}", onClick = {
                 graph.settings.update { it.copy(content = it.content.cycle()) }
+            })
+            TvButton(if (s.order == Order.RANDOM) "Zufall: an" else "Zufall: aus", onClick = {
+                graph.settings.update { it.copy(order = it.order.toggleRandom()) }
             })
             MusicMenuButton(graph, onHint = { musicHint = it })
             TvButton("Übergang: ${s.transition.label}", onClick = {

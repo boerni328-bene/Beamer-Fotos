@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.beamerfotos.app.AppGraph
 import com.beamerfotos.app.data.Timeline
 import com.beamerfotos.app.data.Album
+import com.beamerfotos.app.data.Order
 import com.beamerfotos.app.server.Network
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -149,11 +150,23 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 TvButton(
-                    if (total > 0) "Alle zeigen (${total})" else "Diashow",
+                    if (total > 0) "Gesendete zeigen (${total})" else "Diashow",
                     onClick = onPlayAll,
                     icon = Icons.Filled.PlayArrow,
                     primary = true,
                     modifier = menuWide.focusRequester(firstFocus),
+                )
+                if (allPhotos.size > total) {
+                    TvButton(
+                        "Alles zeigen (${allPhotos.size})",
+                        modifier = menuWide,
+                        onClick = { onPlay(EVERYTHING, null, null) },
+                    )
+                }
+                TvButton(
+                    if (settings.order == Order.RANDOM) "Zufall: an" else "Zufall: aus",
+                    modifier = menuWide,
+                    onClick = { graph.settings.update { it.copy(order = it.order.toggleRandom()) } },
                 )
                 lastShow?.let { last ->
                     TvButton("Weiter: ${last.title.take(18)} (${last.position}/${last.total})", modifier = menuWide, onClick = {
