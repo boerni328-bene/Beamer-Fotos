@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beamerfotos.app.AppGraph
 import com.beamerfotos.app.data.Album
+import com.beamerfotos.app.data.Location
+import com.beamerfotos.app.data.Timeline
 import com.beamerfotos.app.data.Photo
 import com.beamerfotos.app.image.ImageLoader
 import kotlinx.coroutines.delay
@@ -72,14 +74,18 @@ fun BrowseScreen(graph: AppGraph, startKey: String?, onPlay: (albumKey: String, 
     val media by graph.media.albums.collectAsState()
     val hidden by graph.settings.hidden.collectAsState()
     val rotations by graph.settings.rotations.collectAsState()
-    val folders = remember(own, media) {
+    val realFolders = remember(own, media) {
         own.filter { it.photos.isNotEmpty() }.sortedByDescending { it.latest } +
             media.filter { it.photos.isNotEmpty() }.sortedWith(compareBy({ it.location.label }, { it.name.lowercase() }))
     }
+    // Oben die Jahre: alle Fotos eines Aufnahmejahres zusammen, egal in welchem Ordner oder auf welchem Speicher.
+    val folders = remember(realFolders) { yearFolders(realFolders) + realFolders }
     // Geöffneter Ordner (null = Ordnerliste) und das ausgewählte Foto.
     var folderKey by remember {
-        mutableStateOf(startKey?.let { k -> folders.firstOrNull { a -> a.photos.any { it.key == k } }?.key })
+        mutableStateOf(startKey?.let { k -> realFolders.firstOrNull { a -> a.photos.any { it.key == k } }?.key })
     }
+    // Schlüssel für die Diashow: bei Jahren die Zeitleiste („zeit:2026“), sonst der Ordner.
+    fun playKey(a: Album) = if (a.location.id == YEARS) Timeline.yearKey(a.name.toInt()) else a.key
     val folder = folders.firstOrNull { it.key == folderKey }
     val photos = remember(folder, hidden) { folder?.photos.orEmpty().filter { it.key !in hidden }.sortedBy { it.captured } }
     var selected by remember { mutableStateOf<Photo?>(startKey?.let { k -> photos.firstOrNull { it.key == k } }) }
@@ -114,7 +120,7 @@ fun BrowseScreen(graph: AppGraph, startKey: String?, onPlay: (albumKey: String, 
                 photos = photos,
                 selected = selected,
                 onSelect = { selected = it },
-                onPlay = { p -> folder?.let { onPlay(it.key, p.key) } },
+                onPlay = { p -> folder?.let { onPlay(playKey(it), p.key) } },
                 onExit = { fullView = false },
             )
         } else Row(Modifier.fillMaxSize()) {
@@ -136,7 +142,7 @@ fun BrowseScreen(graph: AppGraph, startKey: String?, onPlay: (albumKey: String, 
                     selected = null
                 },
                 onPhotoFocus = { selected = it },
-                onPlay = { p -> folder?.let { onPlay(it.key, p.key) } },
+                onPlay = { p -> folder?.let { onPlay(playKey(it), p.key) } },
                 onFullView = { if (selected != null) fullView = true },
             )
             BigPhoto(selected, rotations[selected?.key] ?: 0, Modifier.weight(1f).fillMaxHeight())
@@ -402,4 +408,22 @@ private fun BigPhoto(photo: Photo?, rotation: Int, modifier: Modifier) {
             }
         }
     }
+}
+
+private const val YEARS = "jahre"
+
+/** Je Aufnahmejahr ein Ordner mit allen Fotos dieses Jahres (neuestes Jahr zuerst, ohne Doppelte). */
+private fun yearFolders(folders: List<Album>): List<Album> {
+    val cal = java.util.Calendar.getInstance()
+    val location = Location(YEARS, "Jahre (alle Ordner)", java.io.File("/$YEARS"), removable = false, readOnly = true)
+    return folders.asSequence()
+        .flatMap { it.photos.asSequence() }
+        .filter { it.captured > 0 }
+        .distinctBy { it.key }
+        .groupBy {
+            cal.timeInMillis = it.captured
+            cal.get(java.util.Calendar.YEAR)
+        }
+        .toSortedMap(compareByDescending { it })
+        .map { (year, photos) -> Album(java.io.File("/$YEARS/$year"), year.toString(), location, photos) }
 }

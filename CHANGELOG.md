@@ -3,6 +3,11 @@
 Alle wichtigen Änderungen an der App werden hier festgehalten.
 Die neueste Version steht oben. Versionsschema: Major.Minor.Patch.
 
+## [0.15.0] – 2026-12-11 (versionCode 25)
+
+### Neu
+- **Jahre in der Randleiste** (Durchsuchen): Ganz oben steht je Aufnahmejahr ein Eintrag (2026, 2025 …) mit allen Fotos und Videos dieses Jahres – unabhängig davon, in welchem Ordner, Album oder auf welchem Speicher sie liegen. OK startet die Diashow für das ganze Jahr ab dem gewählten Foto.
+
 ## [0.14.0] – 2026-12-11 (versionCode 24)
 
 ### Neu
